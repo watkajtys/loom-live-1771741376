@@ -1,12 +1,10 @@
 <!DOCTYPE html>
-
 <html class="dark" lang="en"><head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>AuraForge - Component Generator</title>
+<title>AuraForge - Creative Canvas</title>
 <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&amp;family=Noto+Sans:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"/>
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
 <script id="tailwind-config">
         tailwind.config = {
@@ -16,10 +14,10 @@
                     colors: {
                         "primary": "#9d2bee",
                         "background-light": "#f7f6f8",
-                        "background-dark": "#1a1022", // Deep purple/black base
-                        "surface-dark": "#261e2e", // Slightly lighter for panels
-                        "surface-darker": "#151118", // Darkest for main bg
-                        "border-dark": "#322839",
+                        "background-dark": "#0f0a14", // Deeper black for canvas
+                        "surface-glass": "rgba(21, 17, 24, 0.65)", // Glass base
+                        "surface-darker": "#151118", 
+                        "border-glass": "rgba(148, 163, 184, 0.2)", // Slate-400 equivalent translucency
                     },
                     fontFamily: {
                         "display": ["Space Grotesk", "sans-serif"],
@@ -27,351 +25,301 @@
                         "mono": ["monospace"],
                     },
                     backgroundImage: {
-                        'grid-pattern': "radial-gradient(#322839 1px, transparent 1px)",
+                        'dot-grid': "radial-gradient(rgba(148, 163, 184, 0.2) 1.5px, transparent 1.5px)",
+                        'aurora-gradient': "radial-gradient(circle at 50% 50%, rgba(157, 43, 238, 0.15) 0%, rgba(15, 10, 20, 0) 50%)",
                     },
                     backgroundSize: {
-                        'grid-pattern': '20px 20px',
+                        'dot-grid': '24px 24px',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-5px)' },
+                        }
+                    },
+                    animation: {
+                        float: 'float 6s ease-in-out infinite',
                     }
                 },
             },
         }
     </script>
 <style>
-        /* Custom scrollbar for a cleaner look */
         ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
+            width: 4px;
+            height: 4px;
         }
         ::-webkit-scrollbar-track {
-            background: #1a1022; 
+            background: transparent; 
         }
         ::-webkit-scrollbar-thumb {
-            background: #322839; 
-            border-radius: 3px;
+            background: rgba(148, 163, 184, 0.2); 
+            border-radius: 2px;
         }
         ::-webkit-scrollbar-thumb:hover {
-            background: #493b54; 
+            background: rgba(148, 163, 184, 0.4); 
         }
-        
-        .glass-panel {
-            background: rgba(38, 30, 46, 0.6);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.05);
+        .glass-island {
+            background: var(--surface-glass);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid var(--border-glass);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
         }
-
-        input[type=range] {
+        .canvas-bg {
+            background-color: #0f0a14;
+            background-image: 
+                radial-gradient(circle at 80% 20%, rgba(157, 43, 238, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 20% 80%, rgba(59, 130, 246, 0.08) 0%, transparent 40%),
+                radial-gradient(rgba(148, 163, 184, 0.15) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 32px 32px;
+        }input[type=range] {
             -webkit-appearance: none; 
             background: transparent; 
         }
-        
         input[type=range]::-webkit-slider-thumb {
             -webkit-appearance: none;
-            height: 16px;
-            width: 16px;
+            height: 14px;
+            width: 14px;
             border-radius: 50%;
-            background: #9d2bee;
+            background: #ffffff;
             cursor: pointer;
-            margin-top: -6px; 
+            margin-top: -5px; 
             box-shadow: 0 0 10px rgba(157, 43, 238, 0.5);
+            border: 2px solid #9d2bee;
         }
-
         input[type=range]::-webkit-slider-runnable-track {
             width: 100%;
             height: 4px;
             cursor: pointer;
-            background: #322839;
+            background: rgba(255,255,255,0.1);
             border-radius: 2px;
         }
     </style>
 </head>
-<body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 font-body overflow-hidden h-screen flex flex-col">
-<!-- Header -->
-<header class="flex-none flex items-center justify-between border-b border-border-dark bg-surface-darker/90 backdrop-blur-md px-6 py-3 z-50">
-<div class="flex items-center gap-4">
-<div class="size-8 text-primary">
-<svg class="w-full h-full" fill="none" viewbox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+<body class="bg-background-dark text-slate-100 font-body overflow-hidden h-screen w-screen relative">
+<div class="absolute inset-0 canvas-bg z-0 pointer-events-none"></div>
+<div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-primary/5 blur-[120px] rounded-full pointer-events-none z-0"></div>
+<div class="relative z-10 flex flex-col h-full w-full">
+<header class="flex-none px-6 pt-6 pb-2 flex justify-center pointer-events-none">
+<div class="glass-island rounded-full px-6 py-3 flex items-center justify-between gap-12 pointer-events-auto min-w-[600px]">
+<div class="flex items-center gap-3">
+<div class="size-6 text-primary">
+<svg class="w-full h-full" fill="none" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
 <path d="M8.57829 8.57829C5.52816 11.6284 3.451 15.5145 2.60947 19.7452C1.76794 23.9758 2.19984 28.361 3.85056 32.3462C5.50128 36.3314 8.29667 39.7376 11.8832 42.134C15.4698 44.5305 19.6865 45.8096 24 45.8096C28.3135 45.8096 32.5302 44.5305 36.1168 42.134C39.7033 39.7375 42.4987 36.3314 44.1494 32.3462C45.8002 28.361 46.2321 23.9758 45.3905 19.7452C44.549 15.5145 42.4718 11.6284 39.4217 8.57829L24 24L8.57829 8.57829Z" fill="currentColor"></path>
 </svg>
 </div>
-<div class="flex flex-col">
-<h1 class="font-display font-bold text-lg leading-tight tracking-tight text-white">AuraForge</h1>
-<div class="flex items-center gap-2 text-xs text-slate-400">
-<span class="hover:text-white cursor-pointer transition-colors">Projects</span>
-<span class="material-symbols-outlined text-[10px]">chevron_right</span>
-<span class="text-primary font-medium">Button-Component-01</span>
-</div>
-</div>
+<span class="font-display font-bold text-lg tracking-tight">AuraForge</span>
+<div class="h-4 w-px bg-white/10 mx-1"></div>
+<span class="text-xs font-mono text-slate-400">Creative Canvas</span>
 </div>
 <div class="flex items-center gap-4">
-<div class="hidden md:flex items-center bg-surface-dark rounded-lg p-1 border border-border-dark">
-<button class="px-3 py-1.5 rounded text-xs font-medium bg-primary/20 text-primary shadow-sm">Desktop</button>
-<button class="px-3 py-1.5 rounded text-xs font-medium text-slate-400 hover:text-white transition-colors">Tablet</button>
-<button class="px-3 py-1.5 rounded text-xs font-medium text-slate-400 hover:text-white transition-colors">Mobile</button>
+<div class="flex items-center bg-black/20 rounded-full p-1 border border-white/5">
+<button class="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-white/10 text-white shadow-sm">Desktop</button>
+<button class="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider text-slate-500 hover:text-white transition-colors">Mobile</button>
 </div>
-<div class="h-6 w-px bg-border-dark mx-2"></div>
-<div class="flex gap-3">
-<button class="flex items-center gap-2 px-4 py-2 rounded-lg border border-border-dark bg-transparent hover:bg-surface-dark text-white text-sm font-bold transition-all group">
-<span class="material-symbols-outlined text-lg group-hover:scale-110 transition-transform">share</span>
-<span>Share</span>
+<div class="flex gap-2">
+<button class="size-8 rounded-full flex items-center justify-center hover:bg-white/10 transition-colors text-slate-400 hover:text-white">
+<span class="material-symbols-outlined text-lg">share</span>
 </button>
-<button class="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary hover:bg-primary/90 text-white text-sm font-bold shadow-[0_0_15px_rgba(157,43,238,0.3)] transition-all">
-<span class="material-symbols-outlined text-lg">download</span>
+<button class="h-8 px-4 rounded-full bg-primary hover:bg-primary/90 text-white text-xs font-bold transition-all shadow-[0_0_15px_rgba(157,43,238,0.4)] flex items-center gap-2">
 <span>Export</span>
+<span class="material-symbols-outlined text-sm">arrow_outward</span>
 </button>
 </div>
-<div class="size-9 rounded-full bg-cover bg-center border-2 border-border-dark" data-alt="User profile avatar" style='background-image: url("https://lh3.googleusercontent.com/aida-public/AB6AXuD6xgPY3kdDmlKuj0fxrnlzbcdjpFQ4TCR_ywo_hC9_1a-zhVPz8Mjv_K_uq0wPT3BKL7ha53Ioz_Fgp-hQXAD9PM6lDVjQWtcWS8XV2ylduQj3YtcYOdy0_7VBXSR5kKhor-HI-pxnCrChx8b4LPeBZlihGOpSzukC0eH41iHm4QdOGprF4gRfFsCOOGsVSgG9OusFowNI4EfHfsv5x8sGkq3KxBhJ3iNf02p62p396ju5iIJcWD5BPRTnhF-zgHEb8PFCTrv1zXSi");'></div>
+<div class="size-8 rounded-full bg-cover bg-center border border-white/10" style='background-image: url("https://lh3.googleusercontent.com/aida-public/AB6AXuD6xgPY3kdDmlKuj0fxrnlzbcdjpFQ4TCR_ywo_hC9_1a-zhVPz8Mjv_K_uq0wPT3BKL7ha53Ioz_Fgp-hQXAD9PM6lDVjQWtcWS8XV2ylduQj3YtcYOdy0_7VBXSR5kKhor-HI-pxnCrChx8b4LPeBZlihGOpSzukC0eH41iHm4QdOGprF4gRfFsCOOGsVSgG9OusFowNI4EfHfsv5x8sGkq3KxBhJ3iNf02p62p396ju5iIJcWD5BPRTnhF-zgHEb8PFCTrv1zXSi");'></div>
+</div>
 </div>
 </header>
-<!-- Main Workspace -->
-<main class="flex-1 flex overflow-hidden relative">
-<!-- Left Sidebar: Parameters -->
-<aside class="w-80 flex-none flex flex-col bg-surface-darker border-r border-border-dark overflow-y-auto z-20">
-<div class="p-5 border-b border-border-dark">
-<h2 class="font-display text-xl font-bold text-white tracking-tight">Parameters</h2>
-<p class="text-xs text-slate-400 mt-1">Configure your component styles</p>
+<main class="flex-1 w-full h-full relative overflow-hidden flex items-center justify-center">
+<aside class="absolute left-6 top-6 bottom-6 w-[320px] flex flex-col gap-4 pointer-events-none z-20">
+<div class="glass-island rounded-2xl flex flex-col flex-1 overflow-hidden pointer-events-auto animate-float" style="animation-duration: 8s;">
+<div class="p-5 border-b border-border-glass bg-white/5">
+<h2 class="font-display text-lg font-bold text-white tracking-tight flex items-center gap-2">
+<span class="material-symbols-outlined text-primary">tune</span>
+                            Configurator
+                        </h2>
 </div>
-<div class="flex flex-col gap-1 p-4">
-<!-- Layout Group -->
-<details class="group open:bg-surface-dark rounded-xl transition-colors duration-200" open="">
-<summary class="flex items-center justify-between p-3 cursor-pointer select-none">
-<div class="flex items-center gap-3">
-<span class="material-symbols-outlined text-primary">grid_view</span>
-<span class="font-display font-medium text-white text-sm">Layout</span>
-</div>
-<span class="material-symbols-outlined text-slate-400 group-open:rotate-180 transition-transform">expand_more</span>
-</summary>
-<div class="px-3 pb-4 pt-1 flex flex-col gap-5">
-<!-- Width Slider -->
+<div class="flex-1 overflow-y-auto p-4 space-y-6">
+<div class="space-y-3">
+<h3 class="text-[10px] uppercase tracking-widest text-slate-500 font-bold ml-1">Layout</h3>
+<div class="bg-black/20 rounded-xl p-3 border border-white/5 space-y-4">
 <div class="flex flex-col gap-2">
-<div class="flex justify-between text-xs text-slate-400 font-mono">
-<span>Width</span>
-<span class="text-white">auto</span>
+<div class="flex justify-between text-xs font-mono text-slate-400">
+<span>Size</span>
+<span class="text-primary">Auto</span>
 </div>
-<div class="flex items-center gap-3">
-<span class="material-symbols-outlined text-slate-500 text-sm">straighten</span>
-<input class="w-full h-1 bg-border-dark rounded-lg appearance-none cursor-pointer" max="100" min="0" type="range" value="40"/>
+<input class="w-full h-1" max="100" min="0" type="range" value="40"/>
 </div>
-</div>
-<!-- Padding Control -->
 <div class="flex flex-col gap-2">
-<div class="flex justify-between text-xs text-slate-400 font-mono">
-<span>Padding (px)</span>
+<div class="flex justify-between text-xs font-mono text-slate-400">
+<span>Padding</span>
 <span class="text-white">24px</span>
 </div>
-<div class="relative pt-2 pb-1">
-<div class="h-1 bg-border-dark rounded-full w-full relative">
-<div class="absolute left-0 top-0 h-full bg-primary rounded-full" style="width: 40%;"></div>
-<div class="absolute top-1/2 -translate-y-1/2 left-[40%] w-4 h-4 bg-white rounded-full shadow-[0_0_10px_rgba(255,255,255,0.5)] cursor-pointer hover:scale-110 transition-transform"></div>
+<div class="relative h-6 bg-white/5 rounded-md overflow-hidden cursor-pointer group">
+<div class="absolute left-0 top-0 bottom-0 bg-primary/20 w-[40%] group-hover:bg-primary/30 transition-colors border-r border-primary/50"></div>
+<div class="absolute inset-0 flex items-center justify-center text-[10px] text-slate-300 font-mono pointer-events-none">Drag to adjust</div>
+</div>
+</div>
+<div class="grid grid-cols-4 gap-1">
+<button class="h-7 rounded bg-white/5 hover:bg-white/10 text-[10px] border border-transparent hover:border-white/20 transition-all">XS</button>
+<button class="h-7 rounded bg-primary text-white text-[10px] font-bold shadow-lg shadow-primary/20 ring-1 ring-primary/50">MD</button>
+<button class="h-7 rounded bg-white/5 hover:bg-white/10 text-[10px] border border-transparent hover:border-white/20 transition-all">LG</button>
+<button class="h-7 rounded bg-white/5 hover:bg-white/10 text-[10px] border border-transparent hover:border-white/20 transition-all">XL</button>
 </div>
 </div>
 </div>
-<!-- Radius Toggles -->
-<div class="flex flex-col gap-2">
-<span class="text-xs text-slate-400 font-mono">Border Radius</span>
-<div class="grid grid-cols-4 gap-2">
-<button class="h-8 rounded bg-surface-dark border border-border-dark hover:border-primary/50 text-white text-xs font-mono transition-colors">sm</button>
-<button class="h-8 rounded bg-primary/20 border border-primary text-primary text-xs font-mono font-bold shadow-[0_0_10px_rgba(157,43,238,0.2)]">md</button>
-<button class="h-8 rounded bg-surface-dark border border-border-dark hover:border-primary/50 text-white text-xs font-mono transition-colors">lg</button>
-<button class="h-8 rounded bg-surface-dark border border-border-dark hover:border-primary/50 text-white text-xs font-mono transition-colors">full</button>
-</div>
-</div>
-</div>
-</details>
-<!-- Styling Group -->
-<details class="group open:bg-surface-dark rounded-xl transition-colors duration-200 mt-2">
-<summary class="flex items-center justify-between p-3 cursor-pointer select-none">
-<div class="flex items-center gap-3">
-<span class="material-symbols-outlined text-primary">palette</span>
-<span class="font-display font-medium text-white text-sm">Styling</span>
-</div>
-<span class="material-symbols-outlined text-slate-400 group-open:rotate-180 transition-transform">expand_more</span>
-</summary>
-<div class="px-3 pb-4 pt-1 flex flex-col gap-5">
-<!-- Color Picker -->
-<div class="flex flex-col gap-2">
-<span class="text-xs text-slate-400 font-mono">Background</span>
-<div class="flex gap-2">
-<div class="size-8 rounded-full bg-[#9d2bee] border-2 border-white ring-2 ring-[#9d2bee] cursor-pointer"></div>
-<div class="size-8 rounded-full bg-emerald-500 border border-transparent hover:border-white/50 cursor-pointer"></div>
-<div class="size-8 rounded-full bg-blue-500 border border-transparent hover:border-white/50 cursor-pointer"></div>
-<div class="size-8 rounded-full bg-rose-500 border border-transparent hover:border-white/50 cursor-pointer"></div>
-<button class="size-8 rounded-full bg-surface-dark border border-border-dark flex items-center justify-center text-white hover:bg-surface-darker transition-colors">
-<span class="material-symbols-outlined text-sm">add</span>
-</button>
-</div>
-</div>
-<!-- Opacity -->
-<div class="flex flex-col gap-2">
-<div class="flex justify-between text-xs text-slate-400 font-mono">
-<span>Opacity</span>
-<span class="text-white">95%</span>
-</div>
-<input class="w-full h-1 bg-border-dark rounded-lg appearance-none cursor-pointer accent-primary" max="100" min="0" type="range" value="95"/>
-</div>
-<!-- Gradient Toggle -->
+<div class="space-y-3">
+<h3 class="text-[10px] uppercase tracking-widest text-slate-500 font-bold ml-1">Appearance</h3>
+<div class="bg-black/20 rounded-xl p-3 border border-white/5 space-y-4">
 <div class="flex items-center justify-between">
-<span class="text-xs text-slate-400 font-mono">Use Gradient</span>
-<button class="w-10 h-5 bg-primary rounded-full relative transition-colors shadow-[0_0_10px_rgba(157,43,238,0.3)]">
-<div class="absolute right-1 top-1 w-3 h-3 bg-white rounded-full shadow-sm"></div>
+<span class="text-xs text-slate-400">Theme Color</span>
+<div class="flex -space-x-2">
+<div class="size-6 rounded-full bg-primary ring-2 ring-black z-10"></div>
+<div class="size-6 rounded-full bg-emerald-500 ring-2 ring-black opacity-50 hover:opacity-100 hover:z-20 transition-all cursor-pointer"></div>
+<div class="size-6 rounded-full bg-blue-500 ring-2 ring-black opacity-50 hover:opacity-100 hover:z-20 transition-all cursor-pointer"></div>
+<button class="size-6 rounded-full bg-white/10 ring-2 ring-black flex items-center justify-center text-[10px] hover:bg-white/20 transition-colors">+</button>
+</div>
+</div>
+<div class="h-px bg-white/5"></div>
+<div class="flex items-center justify-between">
+<span class="text-xs text-slate-400">Glassmorphism</span>
+<button class="w-8 h-4 bg-primary rounded-full relative">
+<div class="absolute right-0.5 top-0.5 size-3 bg-white rounded-full shadow-sm"></div>
 </button>
 </div>
-</div>
-</details>
-<!-- Effects Group -->
-<details class="group open:bg-surface-dark rounded-xl transition-colors duration-200 mt-2">
-<summary class="flex items-center justify-between p-3 cursor-pointer select-none">
-<div class="flex items-center gap-3">
-<span class="material-symbols-outlined text-primary">blur_on</span>
-<span class="font-display font-medium text-white text-sm">Effects</span>
-</div>
-<span class="material-symbols-outlined text-slate-400 group-open:rotate-180 transition-transform">expand_more</span>
-</summary>
-<div class="px-3 pb-4 pt-1 flex flex-col gap-5">
-<!-- Blur -->
-<div class="flex flex-col gap-2">
-<div class="flex justify-between text-xs text-slate-400 font-mono">
-<span>Backdrop Blur</span>
+<div class="flex flex-col gap-2 pt-1">
+<div class="flex justify-between text-xs font-mono text-slate-400">
+<span>Blur Amount</span>
 <span class="text-white">12px</span>
 </div>
-<input class="w-full h-1 bg-border-dark rounded-lg appearance-none cursor-pointer accent-primary" max="20" min="0" type="range" value="12"/>
-</div>
-<!-- Shadow -->
-<div class="flex flex-col gap-2">
-<span class="text-xs text-slate-400 font-mono">Box Shadow</span>
-<div class="flex flex-wrap gap-2">
-<button class="px-3 py-1.5 rounded-md bg-surface-dark border border-border-dark text-xs text-white hover:border-primary/50">None</button>
-<button class="px-3 py-1.5 rounded-md bg-surface-dark border border-border-dark text-xs text-white hover:border-primary/50">SM</button>
-<button class="px-3 py-1.5 rounded-md bg-primary/20 border border-primary text-xs text-primary font-bold shadow-[0_0_10px_rgba(157,43,238,0.2)]">MD</button>
-<button class="px-3 py-1.5 rounded-md bg-surface-dark border border-border-dark text-xs text-white hover:border-primary/50">LG</button>
+<input class="w-full h-1" max="20" min="0" type="range" value="12"/>
 </div>
 </div>
 </div>
-</details>
+<div class="space-y-3">
+<h3 class="text-[10px] uppercase tracking-widest text-slate-500 font-bold ml-1">Effects</h3>
+<div class="bg-black/20 rounded-xl p-3 border border-white/5 grid grid-cols-2 gap-2">
+<button class="p-2 rounded-lg bg-white/5 border border-white/5 hover:border-primary/50 text-xs text-slate-300 transition-all flex flex-col items-center gap-1 group">
+<span class="material-symbols-outlined text-lg group-hover:text-primary transition-colors">blur_on</span>
+<span>Glow</span>
+</button>
+<button class="p-2 rounded-lg bg-primary/20 border border-primary/50 text-xs text-white transition-all flex flex-col items-center gap-1 shadow-[0_0_10px_rgba(157,43,238,0.2)]">
+<span class="material-symbols-outlined text-lg">layers</span>
+<span>Shadow</span>
+</button>
+<button class="p-2 rounded-lg bg-white/5 border border-white/5 hover:border-primary/50 text-xs text-slate-300 transition-all flex flex-col items-center gap-1 group">
+<span class="material-symbols-outlined text-lg group-hover:text-primary transition-colors">noise_control_off</span>
+<span>Noise</span>
+</button>
+<button class="p-2 rounded-lg bg-white/5 border border-white/5 hover:border-primary/50 text-xs text-slate-300 transition-all flex flex-col items-center gap-1 group">
+<span class="material-symbols-outlined text-lg group-hover:text-primary transition-colors">gradient</span>
+<span>Border</span>
+</button>
+</div>
+</div>
+</div>
 </div>
 </aside>
-<!-- Center: Live Canvas -->
-<section class="flex-1 flex flex-col relative bg-surface-darker/50">
-<!-- Canvas Toolbar -->
-<div class="absolute top-4 left-1/2 -translate-x-1/2 z-10 glass-panel px-4 py-2 rounded-full flex items-center gap-4 shadow-lg">
-<div class="flex items-center gap-2">
-<button class="p-1.5 rounded-full hover:bg-white/10 text-slate-400 hover:text-white transition-colors">
-<span class="material-symbols-outlined text-lg">undo</span>
-</button>
-<button class="p-1.5 rounded-full hover:bg-white/10 text-slate-400 hover:text-white transition-colors">
-<span class="material-symbols-outlined text-lg">redo</span>
+<section class="relative z-10 flex flex-col items-center justify-center p-20 w-full h-full">
+<div class="relative group">
+<div class="absolute -left-12 top-1/2 -translate-y-1/2 text-[10px] text-primary/70 font-mono -rotate-90 flex items-center gap-2">
+<span>48px</span>
+<div class="w-8 h-px bg-primary/30"></div>
+</div>
+<div class="absolute -top-10 left-1/2 -translate-x-1/2 text-[10px] text-primary/70 font-mono flex flex-col items-center gap-2">
+<span>160px</span>
+<div class="h-4 w-px bg-primary/30"></div>
+</div>
+<div class="absolute -inset-4 border border-dashed border-white/10 rounded-xl pointer-events-none group-hover:border-primary/30 transition-colors duration-500"></div>
+<div class="absolute -inset-4 flex justify-between flex-col pointer-events-none">
+<div class="flex justify-between">
+<div class="w-2 h-2 border-t border-l border-primary -translate-x-px -translate-y-px"></div>
+<div class="w-2 h-2 border-t border-r border-primary translate-x-px -translate-y-px"></div>
+</div>
+<div class="flex justify-between">
+<div class="w-2 h-2 border-b border-l border-primary -translate-x-px translate-y-px"></div>
+<div class="w-2 h-2 border-b border-r border-primary translate-x-px translate-y-px"></div>
+</div>
+</div>
+<button class="relative overflow-hidden min-w-[180px] h-[56px] px-8 flex items-center justify-center gap-3 bg-gradient-to-br from-primary to-purple-800 text-white font-display font-bold text-base tracking-wide rounded-xl shadow-[0_20px_50px_-12px_rgba(157,43,238,0.5)] border border-white/20 backdrop-blur-md transition-all duration-300 hover:scale-110 hover:shadow-[0_25px_60px_-12px_rgba(157,43,238,0.7)] active:scale-95 group/btn">
+<span class="material-symbols-outlined text-xl group-hover/btn:rotate-12 transition-transform">auto_awesome</span>
+<span>Generate UI</span>
+<div class="absolute inset-0 bg-gradient-to-tr from-white/0 via-white/20 to-white/0 translate-x-[-150%] group-hover/btn:translate-x-[150%] transition-transform duration-700 ease-in-out skew-x-12"></div>
 </button>
 </div>
-<div class="w-px h-4 bg-white/10"></div>
+<div class="absolute bottom-12 left-1/2 -translate-x-1/2 glass-island px-6 py-2 rounded-full flex items-center gap-6 animate-float" style="animation-delay: 1s;">
+<div class="flex items-center gap-2">
+<button class="p-2 rounded-full hover:bg-white/10 text-slate-400 hover:text-white transition-colors" title="Reset">
+<span class="material-symbols-outlined text-xl">restart_alt</span>
+</button>
+<button class="p-2 rounded-full hover:bg-white/10 text-slate-400 hover:text-white transition-colors" title="Center">
+<span class="material-symbols-outlined text-xl">center_focus_strong</span>
+</button>
+</div>
+<div class="w-px h-6 bg-white/10"></div>
 <div class="flex items-center gap-2 text-xs font-mono text-slate-300">
 <span class="material-symbols-outlined text-base">zoom_in</span>
 <span>100%</span>
 </div>
-<div class="w-px h-4 bg-white/10"></div>
-<button class="p-1.5 rounded-full hover:bg-white/10 text-primary hover:text-white transition-colors" title="Toggle Preview Background">
-<span class="material-symbols-outlined text-lg">contrast</span>
-</button>
-</div>
-<!-- Canvas Grid Area -->
-<div class="flex-1 overflow-auto flex items-center justify-center p-10 bg-grid-pattern relative">
-<div class="absolute inset-0 bg-gradient-to-b from-surface-darker/50 to-transparent pointer-events-none"></div>
-<!-- The Rendered Component Wrapper -->
-<div class="relative group">
-<!-- Helper lines (visual only) -->
-<div class="absolute -left-8 top-1/2 -translate-y-1/2 text-[10px] text-slate-500 font-mono -rotate-90">48px</div>
-<div class="absolute -left-4 top-0 bottom-0 w-px border-l border-dashed border-slate-700"></div>
-<div class="absolute left-1/2 -translate-x-1/2 -top-6 text-[10px] text-slate-500 font-mono">160px</div>
-<div class="absolute left-0 right-0 -top-4 h-px border-t border-dashed border-slate-700"></div>
-<!-- THE COMPONENT -->
-<button class="relative overflow-hidden min-w-[160px] h-[48px] px-6 flex items-center justify-center gap-2 bg-primary/90 text-white font-display font-bold text-sm tracking-wide rounded-lg shadow-[0_10px_30px_-10px_rgba(157,43,238,0.6)] border border-white/20 backdrop-blur-sm transition-all duration-300 hover:scale-105 hover:shadow-[0_15px_40px_-10px_rgba(157,43,238,0.8)] active:scale-95">
-<span class="material-symbols-outlined text-lg">auto_awesome</span>
-<span>Generate</span>
-<!-- Shine effect -->
-<div class="absolute inset-0 -translate-x-full group-hover:animate-[shimmer_1.5s_infinite] bg-gradient-to-r from-transparent via-white/20 to-transparent z-10"></div>
-</button>
-<!-- Resize handles -->
-<div class="absolute -right-2 -bottom-2 w-4 h-4 border-r-2 border-b-2 border-primary cursor-nwse-resize opacity-0 group-hover:opacity-100 transition-opacity"></div>
-</div>
-</div>
-<!-- Bottom Status Bar -->
-<div class="h-8 border-t border-border-dark bg-surface-darker flex items-center justify-between px-4 text-[10px] font-mono text-slate-500">
-<div class="flex gap-4">
-<span>X: 420px</span>
-<span>Y: 380px</span>
-</div>
-<div class="flex gap-2 items-center">
-<span class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
-<span>System Active</span>
-</div>
 </div>
 </section>
-<!-- Right Sidebar: Code -->
-<aside class="w-[400px] flex-none flex flex-col bg-surface-darker border-l border-border-dark z-20">
-<!-- Tabs -->
-<div class="flex items-center border-b border-border-dark">
-<button class="flex-1 py-3 text-xs font-bold text-white border-b-2 border-primary bg-primary/5 hover:bg-primary/10 transition-colors">
-                    React / Tailwind
-                </button>
-<button class="flex-1 py-3 text-xs font-bold text-slate-500 hover:text-white transition-colors">
-                    Vue
-                </button>
-<button class="flex-1 py-3 text-xs font-bold text-slate-500 hover:text-white transition-colors">
-                    HTML / CSS
-                </button>
+<aside class="absolute right-6 top-6 bottom-6 w-[400px] flex flex-col pointer-events-none z-20">
+<div class="glass-island rounded-2xl flex flex-col h-full pointer-events-auto overflow-hidden animate-float" style="animation-duration: 9s; animation-delay: 0.5s;">
+<div class="flex p-2 gap-1 border-b border-white/5 bg-black/20">
+<button class="flex-1 py-2 rounded-lg text-xs font-bold text-white bg-white/10 shadow-sm border border-white/5">
+                            React
+                        </button>
+<button class="flex-1 py-2 rounded-lg text-xs font-bold text-slate-500 hover:text-white hover:bg-white/5 transition-colors">
+                            Vue
+                        </button>
+<button class="flex-1 py-2 rounded-lg text-xs font-bold text-slate-500 hover:text-white hover:bg-white/5 transition-colors">
+                            CSS
+                        </button>
 </div>
-<!-- Code Content -->
-<div class="flex-1 overflow-y-auto p-4 font-mono text-xs leading-relaxed relative group">
-<!-- Floating Copy Button -->
-<button class="absolute top-6 right-6 p-2 rounded-lg bg-surface-dark border border-border-dark text-slate-400 hover:text-primary hover:border-primary/50 transition-all shadow-lg opacity-0 group-hover:opacity-100 z-10">
-<span class="material-symbols-outlined text-lg">content_copy</span>
+<div class="flex-1 overflow-y-auto p-5 font-mono text-xs leading-relaxed text-slate-300 relative bg-[#1e1e1e]/40">
+<div class="absolute top-4 right-4 z-10">
+<button class="p-2 rounded-md bg-white/5 border border-white/10 hover:bg-primary/20 hover:border-primary/50 hover:text-white transition-all text-slate-400">
+<span class="material-symbols-outlined text-base">content_copy</span>
 </button>
-<div class="text-slate-400 select-text">
-<span class="text-primary">export</span> <span class="text-primary">const</span> <span class="text-[#e06c75]">AuraButton</span> = ({ <span class="text-[#d19a66]">children</span> }) =&gt; {<br/>
-                    Â Â <span class="text-primary">return</span> (<br/>
-                    Â Â Â Â &lt;<span class="text-[#e06c75]">button</span><br/>
-                    Â Â Â Â Â Â <span class="text-[#98c379]">className</span>="<br/>
-                    Â Â Â Â Â Â Â Â <span class="text-cyan-300">relative overflow-hidden</span><br/>
-                    Â Â Â Â Â Â Â Â <span class="text-cyan-300">flex items-center justify-center gap-2</span><br/>
-                    Â Â Â Â Â Â Â Â <span class="text-cyan-300">px-6 py-3 rounded-lg</span><br/>
-                    Â Â Â Â Â Â Â Â <span class="text-cyan-300">bg-purple-600 hover:bg-purple-500</span><br/>
-                    Â Â Â Â Â Â Â Â <span class="text-cyan-300">text-white font-bold tracking-wide</span><br/>
-                    Â Â Â Â Â Â Â Â <span class="text-cyan-300">shadow-lg shadow-purple-500/40</span><br/>
-                    Â Â Â Â Â Â Â Â <span class="text-cyan-300">transition-all duration-300</span><br/>
-                    Â Â Â Â Â Â Â Â <span class="text-cyan-300">hover:scale-105 active:scale-95</span><br/>
-                    Â Â Â Â Â Â "<br/>
-                    Â Â Â Â &gt;<br/>
-                    Â Â Â Â Â Â {<span class="text-[#d19a66]">children</span>}<br/>
-                    Â Â Â Â &lt;/<span class="text-[#e06c75]">button</span>&gt;<br/>
-                    Â Â );<br/>
-                    };
-                </div>
-<!-- Divider -->
-<div class="my-6 h-px bg-border-dark w-full"></div>
-<!-- Generated CSS -->
+</div>
+<pre><code class="language-javascript"><span class="text-primary">export</span> <span class="text-purple-400">const</span> <span class="text-yellow-300">AuraButton</span> = ({ <span class="text-orange-300">children</span> }) =&gt; {
+  <span class="text-primary">return</span> (
+    &lt;<span class="text-red-400">button</span>
+      <span class="text-purple-400">className</span>="
+        <span class="text-green-400">relative overflow-hidden</span>
+        <span class="text-green-400">flex items-center justify-center gap-3</span>
+        <span class="text-green-400">px-8 py-4 rounded-xl</span>
+        <span class="text-green-400">bg-gradient-to-br from-purple-600 to-purple-800</span>
+        <span class="text-green-400">text-white font-bold text-base</span>
+        <span class="text-green-400">shadow-2xl shadow-purple-500/50</span>
+        <span class="text-green-400">border border-white/20 backdrop-blur-md</span>
+        <span class="text-green-400">transition-all duration-300</span>
+        <span class="text-green-400">hover:scale-110 active:scale-95</span>
+      "
+    &gt;
+      {<span class="text-orange-300">children</span>}
+    &lt;/<span class="text-red-400">button</span>&gt;
+  );
+};</code></pre>
+</div>
+<div class="p-4 border-t border-white/5 bg-black/20">
 <div class="flex items-center justify-between mb-3">
-<span class="text-slate-500 uppercase tracking-widest text-[10px] font-bold">Generated Classes</span>
+<span class="text-[10px] uppercase font-bold text-slate-500 tracking-wider">Generated Utilities</span>
+<span class="text-[10px] text-primary bg-primary/10 px-2 py-0.5 rounded border border-primary/20">9 classes</span>
 </div>
-<div class="flex flex-wrap gap-2">
-<span class="px-2 py-1 rounded bg-surface-dark border border-border-dark text-cyan-300">bg-purple-600</span>
-<span class="px-2 py-1 rounded bg-surface-dark border border-border-dark text-cyan-300">text-white</span>
-<span class="px-2 py-1 rounded bg-surface-dark border border-border-dark text-cyan-300">rounded-lg</span>
-<span class="px-2 py-1 rounded bg-surface-dark border border-border-dark text-cyan-300">px-6</span>
-<span class="px-2 py-1 rounded bg-surface-dark border border-border-dark text-cyan-300">py-3</span>
-<span class="px-2 py-1 rounded bg-surface-dark border border-border-dark text-cyan-300">shadow-lg</span>
-<span class="px-2 py-1 rounded bg-surface-dark border border-border-dark text-cyan-300">hover:scale-105</span>
+<div class="flex flex-wrap gap-1.5">
+<span class="px-2 py-1 rounded bg-white/5 border border-white/5 text-[10px] text-cyan-200">flex</span>
+<span class="px-2 py-1 rounded bg-white/5 border border-white/5 text-[10px] text-cyan-200">items-center</span>
+<span class="px-2 py-1 rounded bg-white/5 border border-white/5 text-[10px] text-cyan-200">justify-center</span>
+<span class="px-2 py-1 rounded bg-white/5 border border-white/5 text-[10px] text-cyan-200">gap-3</span>
+<span class="px-2 py-1 rounded bg-white/5 border border-white/5 text-[10px] text-cyan-200">rounded-xl</span>
+<span class="px-2 py-1 rounded bg-white/5 border border-white/5 text-[10px] text-purple-300">bg-gradient-to-br</span>
 </div>
 </div>
-<!-- Quick Actions -->
-<div class="p-4 border-t border-border-dark bg-surface-dark/50">
-<button class="w-full py-3 rounded-lg bg-white text-surface-darker font-bold flex items-center justify-center gap-2 hover:bg-slate-200 transition-colors">
-<span class="material-symbols-outlined">content_copy</span>
-                    Copy to Clipboard
-                </button>
 </div>
 </aside>
 </main>
-<script>
-        // No JS logic required for UI generation as per instructions, 
-        // but included tailwind config script for styles.
-    </script>
+</div>
+
 </body></html>
